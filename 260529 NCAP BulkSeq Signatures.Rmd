@@ -73,66 +73,6 @@ file = list.files(path=path,
 file
 ```
 
-# Helper Functions
-
-```{r Helper Functions}
-#' Apply a trained cv.glmnet signature to a new sample matrix.
-#'
-#' @param model      A fitted cv.glmnet object.
-#' @param new_data   A samples-x-genes matrix for the new samples.
-#' @param true_labels Optional vector of known labels (same order as new_data rows).
-#'                    If provided, adds `true` and `correct` columns.
-#' @param sig_genes  Optional character vector of signature gene names. If NULL,
-#'                   non-zero coefficients at `s` are used automatically.
-#' @param s          Lambda value passed to predict(); default "lambda.1se".
-#' @param timepoint  Optional string label added as a `timepoint` column (e.g. "W2").
-#'
-#' @return A data frame with columns: [timepoint,] sample, [true,] predicted, prob_S [, correct].
-apply_signature <- function(model, new_data, true_labels = NULL,
-                             sig_genes = NULL, s = "lambda.1se",
-                             timepoint = NULL) {
-  # Extract non-zero signature genes from the model if not supplied
-  if (is.null(sig_genes)) {
-    coefs     <- coef(model, s = s)
-    sig_genes <- rownames(coefs)[coefs[, 1] != 0 & rownames(coefs) != "(Intercept)"]
-    if (length(sig_genes) == 0)
-      stop("No non-zero coefficients found at s = '", s, "'. Try s = 'lambda.min'.")
-  }
-
-  shared <- intersect(sig_genes, colnames(new_data))
-  if (length(shared) == 0)
-    stop("None of the signature genes are present in new_data columns.")
-  if (length(shared) < length(sig_genes))
-    message(length(sig_genes) - length(shared),
-            " signature gene(s) absent from new_data; scoring with ",
-            length(shared), " genes.")
-
-  x_new <- new_data[, shared, drop = FALSE]
-
-  pred_class <- predict(model, x_new, s = s, type = "class")[, 1]
-  pred_prob  <- round(predict(model, x_new, s = s, type = "response")[, 1], 3)
-
-  result <- data.frame(
-    sample    = rownames(x_new),
-    predicted = pred_class,
-    prob_S    = pred_prob,
-    row.names = NULL,
-    stringsAsFactors = FALSE
-  )
-
-  if (!is.null(true_labels)) {
-    result$true    <- as.character(true_labels)
-    result$correct <- as.integer(pred_class == result$true)
-    result <- result[, c("sample", "true", "predicted", "prob_S", "correct")]
-  }
-
-  if (!is.null(timepoint))
-    result <- cbind(timepoint = timepoint, result)
-
-  result
-}
-```
-
 # Data Loading and Filtering
 
 ```{r Load Data}
@@ -821,9 +761,10 @@ levels(clust3_D18_coldata$Condition) <- c("NS", "S", "Rsc")
 rescued_idx <- grepl("T_S(3|6|8|9)", rownames(clustD18test_coldata))
 clust3_D18_coldata$Condition[rescued_idx] <- "Rsc"
 
-ggbiplot(prcomp(t(clustD18test), scale. = T), 
+p <- ggbiplot(prcomp(t(clustD18test), scale. = T), 
          choices = c(1,2), # which PCs to plot
          ellipse = T, 
+         # geom.ind = "text",
          # labels = colnames(clustD18test),
          # labels.size = 3.5,
          # circle = T,
@@ -841,6 +782,15 @@ ggbiplot(prcomp(t(clustD18test), scale. = T),
   scale_fill_manual(values = c("NS"  = "#A6E5E6",
                                "S"   = "#FFA69E",
                                "Rsc" = "lightgray"))
+
+library(ggrepel)
+p + geom_text_repel(aes(label = colnames(clustD18test), 
+                        color = groups), 
+                        size = 3.5, 
+                    # fontface = "bold",
+                    bg.color = "white",
+                    bg.r = 0.15,
+                    max.overlaps = Inf)
 
 ```
 
