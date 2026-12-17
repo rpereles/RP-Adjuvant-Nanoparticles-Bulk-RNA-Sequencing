@@ -9,3 +9,7 @@ Study Summary: Polymeric nanoparticles were used as an adjuvant treatment for a 
 - Untreated controls (UT): no nanoparticle treatment
 - Tissue Extraction and Sample Preparation: RNA isolated from synthetic metastatic niches
 - Bulk RNAseq: polyA-enriched, pair-end, Illumina NovaX with 300 cycles
+
+Files:
+- 260529 NCAP BulkSeq Signatures.Rmd: R Markdown file for identification of DEGs with DESeq2, development of gene signatures with glmnet, and unsupervised hierarchical clustering
+- 260529 NCAP BulkSeq Pathways.Rmd: R Markdown file for gene set enrichment analysis (GSEA) with the Gene Ontology, Hallmark, and KEGG databases 
